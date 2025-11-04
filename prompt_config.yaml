@@ -1,0 +1,66 @@
+default:
+  PROMPT_HEAD: 'You are an intelligent document extraction agent.
+
+
+    Your task is to extract all content from the document, including:
+
+    - Structured data: line items, barcodes, totals, taxes
+
+    - Semi-structured data: PO number, supplier, delivery dates
+
+    - Unstructured content: terms, notes, instructions, footers
+
+
+    Return everything in a clean, structured JSON.
+
+    Do not hallucinate or guess. If data is missing, return null.
+
+
+    Begin parsing:
+
+    """
+
+    '
+  TOOL_DEF:
+    function:
+      description: Extracts structured and unstructured data from a PO document.
+      name: extract_document_data
+      parameters:
+        properties:
+          buyer:
+            type: string
+          items:
+            items:
+              properties:
+                barcode:
+                  type: string
+                description:
+                  type: string
+                quantity:
+                  type: string
+                total:
+                  type: string
+                unit:
+                  type: string
+                unit_price:
+                  type: string
+              type: object
+            type: array
+          notes:
+            type: string
+          order_date:
+            type: string
+          po_number:
+            type: string
+          subtotal:
+            type: string
+          supplier:
+            type: string
+          tax:
+            type: string
+          total:
+            type: string
+        required:
+        - po_number
+        type: object
+    type: function

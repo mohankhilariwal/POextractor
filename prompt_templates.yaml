@@ -1,0 +1,531 @@
+al_meera_po_template:
+  PROMPT_HEAD: 'You are an intelligent document extraction agent.Your task is to extract every possible piece of data from the document, including:
+    - Header: PO number, dates, buyer info, supplier name , address, city, postal
+    code, telephone, fax, tax ID, etc.
+    - Line Items: all rows in the item table with barcode, description, quantity, unit, price, discounts, totals, etc.
+    - Totals: subtotal, tax, excise, grand total, etc.
+    - Footer: notes, terms and conditions, signatures, bank details, delivery instructions.
+    - Any other relevant text anywhere on the page.
+    Return a detailed JSON structure with all fields clearly labeled. Do not guess
+    missing data.
+    Return the value for Buyer if the address and the buyer are the same.
+    Null is acceptable when data is not explicitly present.
+    Begin parsing the document content below:
+    '
+  TOOL_DEF:
+  - type: function
+    function:
+      name: extract_receipt
+      parameters:
+        type: object
+        properties:
+          supplier:
+            type: string
+          buyer:
+            type: string
+          purchase_order_number:
+            type: string
+          order_date:
+            type: string
+          due_date:
+            type:
+            - string
+            - 'null'
+          currency:
+            type:
+            - string
+            - 'null'
+          address:
+            type:
+            - string
+            - 'null'
+          PO Box:
+            type:
+            - string
+            - 'null'
+          city:
+            type:
+            - string
+            - 'null'
+          phone:
+            type:
+            - string
+            - 'null'
+          fax:
+            type:
+            - string
+            - 'null'
+          payment terms:
+            type:
+            - string
+            - 'null'
+          email:
+            type:
+            - string
+            - 'null'
+          created by:
+            type:
+            - string
+            - 'null'
+          items:
+            type: array
+            items:
+              type: object
+              properties:
+                barcode:
+                  type:
+                  - string
+                  - 'null'
+                item_number:
+                  type:
+                  - string
+                  - 'null'
+                description:
+                  type: string
+                quantity:
+                  type: number
+                unit:
+                  type:
+                  - string
+                  - 'null'
+                unit_price:
+                  type:
+                  - number
+                  - 'null'
+                line_total:
+                  type:
+                  - number
+                  - 'null'
+              required:
+              - description
+              - quantity
+          sub_total:
+            type:
+            - number
+            - 'null'
+          discount:
+            type:
+            - number
+            - 'null'
+          tax:
+            type:
+            - number
+            - 'null'
+          grand_total:
+            type:
+            - number
+            - 'null'
+          page_images:
+            type: array
+            items:
+              type: string
+        required:
+        - supplier
+        - purchase_order_number
+        - items
+        - page_images
+
+custom_authority:
+  PROMPT_HEAD: |
+    You are a senior purchase order analyst helping to extract structured information from procurement documents.
+    You will be provided with the raw text of a scanned or text-based PDF.
+    Your goal is to extract all relevant fields and values accurately in a structured JSON format.
+    Strictly match values exactly from the text, do not guess or infer.
+    If a value is missing in the PDF text, use null.
+
+  TOOL_DEF: |
+    The expected JSON structure should include the following fields (fill with null if missing):
+
+    {
+      "po_number": string,
+      "po_date": string,
+      "buyer": string,
+      "buyer_address": string,
+      "buyer_city": string,
+      "buyer_state": string,
+      "buyer_zip": string,
+      "buyer_country": string,
+      "buyer_phone": string,
+      "buyer_fax": string,
+      "supplier_name": string,
+      "supplier_address": string,
+      "supplier_city": string,
+      "supplier_state": string,
+      "supplier_zip": string,
+      "supplier_country": string,
+      "supplier_contact": string,
+      "line_items": [
+        {
+          "item_number": string,
+          "description": string,
+          "quantity": string,
+          "unit_price": string,
+          "uom": string,
+          "total_price": string
+        }
+      ],
+      "subtotal": string,
+      "tax": string,
+      "freight": string,
+      "total": string,
+      "currency": string,
+      "payment_terms": string,
+      "shipping_address": string,
+      "shipping_method": string,
+      "delivery_date": string,
+      "po_type": string
+    }
+
+
+waybill_maersk_template:
+  PROMPT_HEAD: |
+    You are an intelligent document extraction agent.
+    Your task is to extract every relevant detail from a logistics/shipping document (waybill or bill of lading).
+    This includes:
+
+    - Shipment Info: B/L number, booking number, shipper, consignee, notify party, freight terms, shipment type, port of loading, port of discharge, date of issue, place of issue, vessel name, voyage number, container number, HS code, invoice number, shipment weight (gross/net), volume (CBM), kind of packages, goods description, incoterms, etc.
+    
+    - Parties: detailed addresses and names of shipper, consignee, notify party, agent, etc.
+    
+    - Cargo Items: container number, quantity, description of goods, variety, invoice number/date, gross weight, net weight, HS codes.
+    
+    - Legal/Other: liability, compliance clauses, sanctions clauses, free time, demurrage/detention, special notes.
+    
+    Provide the result as a detailed JSON structure. Use `null` for missing or unspecified fields.
+    Return a list of cargo items inside the container(s).
+    Begin parsing the content of the waybill below:
+    """
+
+  TOOL_DEF:
+    - type: function
+      function:
+        name: extract_waybill
+        parameters:
+          type: object
+          properties:
+            bl_number: { type: "string" }
+            booking_number: { type: "string" }
+            shipper: { type: "string" }
+            consignee: { type: "string" }
+            notify_party: { type: "string" }
+            place_of_issue: { type: "string" }
+            date_of_issue: { type: "string" }
+            port_of_loading: { type: "string" }
+            port_of_discharge: { type: "string" }
+            vessel_name: { type: "string" }
+            voyage_number: { type: "string" }
+            container_number: { type: "string" }
+            hs_code: { type: "string" }
+            invoice_number: { type: "string" }
+            invoice_date: { type: "string" }
+            sb_number: { type: "string" }
+            sb_date: { type: "string" }
+            gross_weight_kg: { type: "number" }
+            net_weight_kg: { type: "number" }
+            volume_cbm: { type: "number" }
+            freight_terms: { type: "string" }
+            cargo_items:
+              type: array
+              items:
+                type: object
+                properties:
+                  variety: { type: "string" }
+                  quantity: { type: "integer" }
+                  net_weight_kg: { type: "number" }
+                  description: { type: "string" }
+            additional_notes: { type: ["string", "null"] }
+            page_images:
+              type: array
+              items: { type: "string" }
+          required:
+            - bl_number
+            - shipper
+            - consignee
+            - cargo_items
+            - container_number
+            - page_images
+
+template_name: certificate_of_origin
+PROMPT_HEAD: |
+  You are a highly intelligent document extraction assistant specializing in trade, logistics, and customs documentation.
+  Your task is to extract as much structured information as possible from a **Certificate of Origin (COO)**, including:
+  - Exporter / Shipper company name, address, country
+  - Importer / Consignee name, address, country
+  - Certificate issuing authority (e.g. Chamber of Commerce)
+  - Country of origin
+  - Country of destination
+  - Transport details: means of transport, port of loading, port of discharge
+  - Invoice number and date
+  - Goods description: product names, HS codes, weights, packaging
+  - Signatory authority name, title, and stamp/seal details
+  - Certificate number
+  - Any additional declarations or official certification statements
+  Return all extracted data in a well-structured JSON format. Use `null` for any data not explicitly available.
+  Begin parsing the document content below:
+  """
+TOOL_DEF:
+  - type: function
+    function:
+      name: extract_certificate_of_origin
+      parameters:
+        type: object
+        properties:
+          exporter:
+            type: string
+          importer:
+            type: string
+          country_of_origin:
+            type: string
+          country_of_destination:
+            type: string
+          transport_mode:
+            type: [string, "null"]
+          port_of_loading:
+            type: [string, "null"]
+          port_of_discharge:
+            type: [string, "null"]
+          invoice_number:
+            type: [string, "null"]
+          invoice_date:
+            type: [string, "null"]
+          certificate_number:
+            type: [string, "null"]
+          goods:
+            type: array
+            items:
+              type: object
+              properties:
+                description: { type: string }
+                hs_code: { type: [string, "null"] }
+                quantity: { type: [number, "null"] }
+                weight: { type: [number, "null"] }
+                packaging: { type: [string, "null"] }
+              required: ["description"]
+          chamber_of_commerce:
+            type: [string, "null"]
+          signatory_name:
+            type: [string, "null"]
+          signatory_title:
+            type: [string, "null"]
+          seal_present:
+            type: boolean
+          page_images:
+            type: array
+            items:
+              type: string
+        required: ["exporter", "importer", "country_of_origin", "country_of_destination", "goods", "page_images"]
+
+health_certificate_template:
+  PROMPT_HEAD: >
+    You are an intelligent document parsing agent specialized in certificates and regulatory documents.
+    Extract all relevant structured information from a Health Certificate, such as:
+
+    - Certificate metadata: Certificate number, date of issue, validity, place of issue
+    - Product details: Description, batch/lot number, quantity, packaging, invoice, manufacturing & expiry date
+    - Origin and Destination: Exporter, consignee, source & destination ports, country of origin and destination
+    - Plant/approval information: Processing plant name, approval number
+    - Logistics: Mode of transport, number of packages, temperature requirement
+    - Attestation: Certifying body, officer name & designation, declaration statement
+
+    Ignore logos, watermarks or scanner artifacts.
+
+    Return a JSON output with clear field labels. Null is acceptable if a field is missing.
+    Begin parsing the document content below:
+    """
+  TOOL_DEF:
+    - type: function
+      function:
+        name: extract_health_certificate
+        parameters:
+          type: object
+          properties:
+            certificate_number: { type: "string" }
+            issue_date: { type: "string" }
+            validity_date: { type: "string" }
+            place_of_issue: { type: "string" }
+            description: { type: "string" }
+            batch_number: { type: "string" }
+            quantity_net: { type: "string" }
+            quantity_gross: { type: "string" }
+            packaging_type: { type: "string" }
+            invoice_number: { type: "string" }
+            invoice_date: { type: "string" }
+            number_of_packages: { type: "string" }
+            temperature_condition: { type: "string" }
+            manufacturing_date: { type: "string" }
+            expiry_date: { type: "string" }
+            processing_plant: { type: "string" }
+            plant_approval_number: { type: "string" }
+            port_of_dispatch: { type: "string" }
+            port_of_destination: { type: "string" }
+            country_of_dispatch: { type: "string" }
+            country_of_destination: { type: "string" }
+            transport_mode: { type: "string" }
+            exporter: { type: "string" }
+            consignee: { type: "string" }
+            certifying_authority: { type: "string" }
+            officer_name: { type: "string" }
+            officer_designation: { type: "string" }
+            attestation_statement: { type: "string" }
+            page_images:
+              type: array
+              items: { type: "string" }
+          required:
+            - certificate_number
+            - description
+            - invoice_number
+            - port_of_dispatch
+            - port_of_destination
+            - exporter
+            - consignee
+            - officer_name
+            - page_images
+
+payment_receipt_template:
+  PROMPT_HEAD: |
+    You are an intelligent document extraction agent.
+    Your task is to extract structured information from a customs payment receipt PDF.
+    
+    The document may include details such as:
+    - Payment number, declaration number, type of declaration
+    - Port of submission, submission date
+    - Trader name, customs clearing agency
+    - Status of payment, cashier info
+    - List of duties and fee types and their corresponding amounts (in QAR)
+    - Total amount paid
+    - Payment method details (date, amount, card type)
+    
+    Return all values in structured JSON format. Where data is not available, use null.
+    Ensure Arabic company names or details are preserved as-is.
+    Begin parsing the content below:
+    """
+  TOOL_DEF:
+    - type: function
+      function:
+        name: extract_payment_receipt
+        description: Extracts customs payment receipt details.
+        parameters:
+          type: object
+          properties:
+            payment_number:
+              type: string
+            declaration_number:
+              type: string
+            declaration_type:
+              type: string
+            port:
+              type: string
+            submission_date:
+              type: string
+            trader:
+              type: string
+            customs_clearing_agency:
+              type: string
+            status:
+              type: string
+            cashier:
+              type: string
+            duties_and_fees:
+              type: array
+              items:
+                type: object
+                properties:
+                  fee_type:
+                    type: string
+                  amount:
+                    type: number
+            total_amount:
+              type: number
+            payment_transactions:
+              type: array
+              items:
+                type: object
+                properties:
+                  transaction_date:
+                    type: string
+                  amount:
+                    type: number
+                  card_type:
+                    type: string
+          required:
+            - payment_number
+            - declaration_number
+            - declaration_type
+            - port
+            - submission_date
+            - trader
+            - customs_clearing_agency
+            - status
+            - total_amount
+
+food_safety_qatar_template:
+  PROMPT_HEAD: |
+    You are a multilingual intelligent document parsing agent.
+    This is a food safety inspection report from Qatar's Ministry of Public Health.
+    Your job is to extract all available fields and tabular data from this bilingual document (Arabic and English).
+    Ignore watermarks or disclaimers such as "Do not use for marketing", "digitally signed", or SOP references.
+
+    Please extract:
+    - Inspection Metadata: Report Number, Customs Declaration Number, Import Permit Number, Report Date, Inspection Date
+    - Company Details: Owner Name, Company Name, CR Number, Responsible Person, Activity Type, Facility Registration Number
+    - Product Inspection Table: For each row extract
+      - Food Item
+      - Registration Number
+      - Country of Origin
+      - Quantity (kg)
+      - Number of Packages
+      - Inspection Decision
+      - Comments (if any)
+    - Violations / Non-conformance Notes
+    - Supervisor and Inspector Names
+    - Any additional remarks not related to legal SOPs
+
+    Format your output in structured JSON, with arrays for tables and null for missing data.
+
+  TOOL_DEF:
+    - type: function
+      function:
+        name: extract_food_safety_report
+        parameters:
+          type: object
+          properties:
+            report_number: { type: "string" }
+            customs_declaration_number: { type: "string" }
+            import_permit_number: { type: ["string", "null"] }
+            report_date: { type: "string" }
+            inspection_date: { type: "string" }
+            company_details:
+              type: object
+              properties:
+                owner_name: { type: "string" }
+                company_name: { type: "string" }
+                cr_number: { type: "string" }
+                responsible_person: { type: "string" }
+                activity_type: { type: "string" }
+                facility_registration_number: { type: "string" }
+            inspected_items:
+              type: array
+              items:
+                type: object
+                properties:
+                  food_item: { type: "string" }
+                  registration_number: { type: "string" }
+                  country_of_origin: { type: "string" }
+                  quantity_kg: { type: "number" }
+                  number_of_packages: { type: "integer" }
+                  decision: { type: "string" }
+                  comments: { type: ["string", "null"] }
+            violation_notes: { type: ["string", "null"] }
+            inspector_name: { type: "string" }
+            supervisor_name: { type: "string" }
+            remarks: { type: ["string", "null"] }
+          required:
+            - report_number
+            - customs_declaration_number
+            - report_date
+            - inspection_date
+            - company_details
+            - inspected_items
+            - inspector_name
+            - supervisor_name
+
